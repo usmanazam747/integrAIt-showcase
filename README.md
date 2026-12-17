@@ -1,20 +1,28 @@
-# integrAIt: case study
+# integrAIt
 
-> Public showcase. The source repository is private; this page shows what the product is, how it is built and how it is tested.
+**German learning and relocation preparation for people moving from South Asia to Germany.** Web platform, native iPhone app and an AI speaking coach, built and operated by one developer.
 
-**Web:** https://integraitapp.com (live) · **iPhone app:** in development, not yet on the App Store · **Solo project**
+[Website](https://integraitapp.com) · English, German and Urdu · Source code is private; this repository is the case study.
 
-![Home page](docs/screenshots/integrait-home.png)
+![integrAIt home page](docs/screenshots/integrait-home.png)
 
-## What it is
+## The problem
 
-A Germany-focused platform for people who are moving to Germany for study or work. Three parts that share one brand:
+People in Pakistan, India and Bangladesh who plan an Ausbildung, a degree or a job in Germany have to pass language exams, visa interviews and job interviews, usually with little chance to practise speaking. Reliable, official information is scattered, and many learners cannot afford a tutor for every skill.
 
-| Part | What it does |
+## What it does
+
+| Area | Description |
 |---|---|
-| **Web** (`/en`, `/de`, `/ur`) | Consultancy pages, a German placement test (DeutschKompass), a course area for tutors and students, legal pages. English, German and Urdu. |
-| **iPhone app** (SwiftUI, iOS 18+) | Spoken practice for real situations (Bürgeramt, doctor, job interview, Goethe-style speaking parts). The AI plays the other person and gives feedback at the learner's CEFR level. |
-| **AI coach** (FastAPI) | Runs the conversation turns, scoring and text-to-speech behind the app. |
+| **Learn German** | A1 to B1 placement test (DeutschKompass), a guide to what each German level unlocks for visas and residence, and curated free resources from Goethe-Institut, Deutsche Welle and vhs. |
+| **AI speaking practice** | Exam-style speaking tasks for Goethe A1, A2, B1 and DTZ, an AI visa/APS interview simulator and job-interview practice (IT, engineering, Ausbildung), each with feedback on the learner's answers. |
+| **iPhone app** | Native SwiftUI app (iOS 18+): choose a real-life scenario such as an interview, a lab meeting or a flat viewing, speak German and review AI feedback on the transcript. Limited beta; not yet on the App Store. |
+| **Pathways and enquiries** | Information on Ausbildung and study routes with links to official sources. Enquiries register interest; no paid service is offered yet. |
+| **Class area** | Documents, practice questions and homework for a live German class. |
+
+The site is explicit about its limits: the placement test is orientation, not a certificate; the practice is not affiliated with Goethe-Institut, telc or BAMF; and nothing on it is legal advice.
+
+![Learn German area](docs/screenshots/integrait-learn.png)
 
 ## Architecture
 
@@ -31,26 +39,31 @@ flowchart LR
   C -->|hashed, expiring sessions<br/>spend ledger| DB
 ```
 
-## Engineering decisions worth reading
+## Engineering decisions
 
-- **Cost is a hard ceiling, not a hope.** Before every paid model or TTS call the backend reserves from a shared database allowance (100 calls/day, 1,000/month). The check lives in SQL and fails closed in production. Concurrent reservations are tested.
-- **Privacy by design for a practice app.** Anonymous sessions use capability tokens stored hashed, expire after seven days and can be deleted by the user; deletion is tested end to end and the app reports honestly when it is offline. No analytics in the iOS beta.
-- **Permissions live in the database.** Row-level security on every table, with migration tests that run against a disposable Postgres container.
-- **Three languages, one content model.** English, German and Urdu pages; scenarios are data (JSON), not code.
-- **Cloudflare free-plan constraints shaped the design.** Class pages render as static shells because dynamic SSR exceeded the Workers CPU limit under a load test (about 15 concurrent users).
+- **Cost is a hard ceiling.** Before every paid model or text-to-speech call the backend reserves from a shared database allowance (100 calls per day, 1,000 per month). The check lives in SQL and fails closed in production. Concurrent reservations are tested.
+- **Privacy by design.** Anonymous practice sessions use capability tokens that are stored hashed and expire after seven days. Users can delete their data, and deletion is tested end to end. The iOS beta has no analytics.
+- **Permissions live in the database.** Row-level security on every table, verified by migration tests against a disposable Postgres container.
+- **Three languages, one content model.** English, German and Urdu (including right-to-left layout). Practice scenarios are data (JSON), not code.
+- **Designed for a free hosting tier.** A load test showed dynamic server rendering exceeded the Cloudflare Workers CPU limit at about 15 concurrent users, so class pages are served as static shells.
 
-## Tests and CI
+## Quality
 
-- Backend: 117 unit and regression tests (capability isolation, expiry, deletion, provider failure and quota paths), Ruff and mypy.
-- Web: 18 Playwright end-to-end tests (English, German, Urdu incl. right-to-left, mobile viewport), against a fake Supabase endpoint so no real data is ever submitted.
-- Database: migration tests on a fresh Postgres container, including budget concurrency and cron privileges.
-- GitHub Actions run the same checks on every pull request.
-- Counts as of December 2026.
+- **AI coach:** 117 unit and regression tests (capability isolation, expiry, deletion, provider failure and quota paths), Ruff and `mypy --strict`.
+- **Web:** 18 Playwright end-to-end tests across English, German and Urdu on a mobile viewport, against a fake Supabase endpoint so no real data is submitted.
+- **Database:** migration tests on a fresh Postgres container, including budget concurrency and cron privileges.
+- **CI:** GitHub Actions runs all of the above on every pull request.
+
+Counts as of December 2026.
 
 ## Stack
 
-Next.js 16 · React · TypeScript · Tailwind · Cloudflare Workers (OpenNext) · SwiftUI · Python 3.11 · FastAPI · Google Cloud Run · Gemini · Supabase (Postgres, Auth, RLS) · Playwright · GitHub Actions
+**Web:** Next.js 16, React, TypeScript, Tailwind, Cloudflare Workers (OpenNext)
+**iOS:** SwiftUI, Keychain, on-device speech recognition
+**Backend:** Python 3.11, FastAPI, Google Cloud Run, Gemini, Cloud Text-to-Speech
+**Data:** Supabase (Postgres, Auth, row-level security)
+**Tooling:** Playwright, pytest, Ruff, mypy, GitHub Actions
 
-## Contact
+## Author
 
-Muhammad Usman · [GitHub profile](https://github.com/usmanazam747) · [LinkedIn](https://www.linkedin.com/in/usmanazam74) · code walkthrough on request.
+Built by [Muhammad Usman](https://github.com/usmanazam747), MSc student in Bremen. Walkthrough of the code available on request: [LinkedIn](https://www.linkedin.com/in/usmanazam74).
